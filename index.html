@@ -1,0 +1,961 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Pothole Detector — Smart Roads</title>
+
+  <!-- Google Fonts -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+
+  <!-- Leaflet CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""/>
+
+  <style>
+    /* LOGIN PAGE */
+#login-screen {
+  position: fixed;
+  inset: 0;
+  background: url('https://images.unsplash.com/photo-1500530855697-b586d89ba3ee') center/cover no-repeat;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 9999;
+}
+
+.login-box {
+  background: rgba(0,0,0,0.75);
+  padding: 30px;
+  border-radius: 14px;
+  text-align: center;
+  width: 320px;
+  color: white;
+}
+
+.login-box input {
+  width: 100%;
+  padding: 10px;
+  margin: 8px 0;
+  border-radius: 8px;
+  border: none;
+}
+
+.login-box button {
+  width: 100%;
+  padding: 10px;
+  background: #5b8cff;
+  color: white;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+    :root {
+      --primary: #5b8cff;
+      --secondary: #f1c40f;
+      --danger: #e74c3c;
+      --success: #2ecc71;
+      --panel: #171a2b;
+      --text: #e8ecf1;
+      --muted: #9aa3b2;
+      --bg: #0f1220;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: 'Inter', sans-serif;
+      background: radial-gradient(circle at top left, #1a1f36, #0d0f1a);
+      color: var(--text);
+    }
+    header {
+      background: linear-gradient(90deg, #5b8cff, #3a6edc);
+      padding: 20px;
+      text-align: center;
+      font-weight: 700;
+      font-size: 26px;
+      color: #fff;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+    main {
+      max-width: 1200px;
+      margin: 24px auto;
+      padding: 0 20px 40px;
+      display: grid;
+      grid-template-columns: 1.4fr 0.6fr;
+      gap: 20px;
+    }
+    .panel {
+      background: var(--panel);
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.3);
+    }
+    .panel h2 { margin: 0 0 12px; font-size: 18px; color: var(--primary); }
+    .sub { color: var(--muted); font-size: 13px; margin-bottom: 12px; }
+
+    .btn {
+      padding: 10px 14px;
+      border-radius: 8px;
+      border: none;
+      background: var(--primary);
+      color: #fff;
+      cursor: pointer;
+      margin: 4px 6px 4px 0;
+      transition: 0.2s ease;
+    }
+    .btn:hover { background: #3a6edc; }
+    .btn.danger { background: var(--danger); }
+    .btn.success { background: var(--success); }
+    .btn.secondary { background: var(--secondary); color: #222; }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .uploader {
+      border: 1px dashed rgba(255,255,255,0.2);
+      border-radius: 12px;
+      padding: 16px;
+      text-align: center;
+      background: rgba(255,255,255,0.03);
+    }
+
+    canvas, video {
+      width: 100%;
+      height: 320px;
+      border-radius: 12px;
+      background: #0b0e1a;
+      margin-top: 12px;
+    }
+    #map { width: 100%; height: 360px; border-radius: 12px; margin-top: 12px; }
+
+    .status {
+      margin-top: 12px;
+      padding: 10px;
+      border-radius: 10px;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+    .sev {
+      display: inline-block;
+      padding: 6px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #fff;
+      margin-left: 8px;
+    }
+    .sev.minor { background: var(--success); }
+    .sev.moderate { background: var(--secondary); color: #222; }
+    .sev.severe { background: var(--danger); }
+
+    .address { margin-top: 10px; font-size: 14px; color: var(--muted); }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 12px;
+      background: rgba(255,255,255,0.04);
+      border-radius: 12px;
+      overflow: hidden;
+    }
+    th, td {
+      padding: 10px;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+      font-size: 13px;
+    }
+    th { text-align: left; color: var(--muted); background: rgba(255,255,255,0.06); }
+    tr:last-child td { border-bottom: none; }
+
+    .badge {
+      display: inline-block;
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: rgba(255,255,255,0.08);
+      font-size: 12px;
+      margin-right: 6px;
+    }
+    .light {
+  --panel:#ffffff;
+  --text:#222;
+  --muted:#555;
+  --bg:#f4f6fb;
+}
+
+
+    .route-form { display: grid; gap: 8px; margin-top: 12px; }
+    .route-form input {
+      padding: 10px; border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.12);
+      background: rgba(255,255,255,0.06);
+      color: var(--text);
+    }
+    .muted { color: var(--muted); font-size: 12px; }
+    .tip { color: var(--muted); font-size: 12px; margin-top: 6px; }
+  </style>
+</head>
+<body>
+  <!-- LOGIN SCREEN -->
+<div id="login-screen">
+  <div class="login-box">
+    <h2>POTHOLE DETECTION</h2>
+    <img src="https://cdn-icons-png.flaticon.com/512/3209/3209265.png" width="80">
+    <input type="text" id="login-username" placeholder="Username">
+    <input type="password" id="login-password" placeholder="Password">
+    <button onclick="login()">Login</button>
+  </div>
+</div>
+
+<div id="app" style="display:none">
+<header>Pothole Detector 🚧 — Smart Roads</header>
+
+  <main>
+    <!-- Left column: detection, camera, map -->
+    <section class="panel">
+      <h2>Detection workspace</h2>
+      <div class="sub">Upload an image or start camera. Detection is simulated with severity levels and mapped with address lookup.</div>
+
+      <div class="grid-2">
+        <div class="uploader">
+          <div><strong>Upload road image</strong></div>
+          <input type="file" id="upload" accept="image/*">
+          <div style="margin-top:8px;">
+            <button class="btn" id="btn-load">Load image</button>
+            <button class="btn" id="btn-detect">Detect</button>
+            <button class="btn" id="btn-share">Share Last Report</button>
+            <button class="btn danger" onclick="logoutUser()">Logout</button>
+          </div>
+        </div>
+        <div class="uploader">
+          <div><strong>Camera mode</strong></div>
+          <small class="muted">Use your webcam or phone camera for live detection.</small><br/>
+          <button class="btn" id="btn-start-camera">Start camera</button>
+          <button class="btn danger" id="btn-stop-camera">Stop camera</button>
+          <!-- Mobile-friendly video: muted + playsinline helps iOS autoplay -->
+          <video id="video" autoplay playsinline muted></video>
+          <div class="tip">Tip: On mobile, open this site via HTTPS or your local IP (same Wi‑Fi) and allow camera permissions.</div>
+        </div>
+      </div>
+
+      <canvas id="canvas"></canvas>
+
+      <div class="status">
+  <strong>Status:</strong> <span id="status">Idle</span>
+  <span id="severity-pill" class="sev" style="display:none;"></span>
+
+  <h3>Detection Statistics</h3>
+<canvas id="statsChart" width="400" height="300"></canvas>
+
+  <!-- NEW LINE (5.6) -->
+  <div class="muted" id="last-detection">
+    Last detection: —
+  </div>
+</div>
+
+      <div id="map"></div>
+      <div class="address" id="address">Address: Not available</div>
+
+      <div style="margin-top:10px;">
+        
+        <button class="btn success" id="btn-download-report">Download report</button>
+        <button class="btn danger" id="btn-send-gov">Send to government</button>
+        <button class="btn secondary" id="btn-export-csv">Export CSV</button>
+        <button class="btn secondary" onclick="document.body.classList.toggle('light')">🌗 Theme</button>
+
+      </div>
+    </section>
+
+    <!-- Right column: dashboard, leaderboard, reports, routes -->
+    <section class="panel">
+      <h2>Dashboard & community</h2>
+      <h3>Live Alerts</h3>
+<ul id="alerts" class="muted"></ul>
+
+      <div class="sub">Track detections, earn badges, and manage routes for alerts.</div>
+
+      <div style="margin-bottom:8px;">
+        <span class="badge" id="badge-level">🏅 Rookie Reporter</span>
+        <span class="badge">🚧 Road Guardian</span>
+        <span class="badge">📍 Map Master</span>
+      </div>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Total detections</th>
+            <th>Severe</th>
+            <th>Your points</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td id="stat-total">0</td>
+            <td id="stat-severe">0</td>
+            <td id="stat-points">0</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <h3 style="margin-top:16px;">Leaderboard</h3>
+      <table id="leaderboard-table">
+        <thead>
+          <tr><th>Name</th><th>Points</th></tr>
+        </thead>
+        <tbody id="leaderboard-body"></tbody>
+      </table>
+
+      <h3 style="margin-top:16px;">Reports</h3>
+      <table id="reports-table">
+        <thead>
+          <tr><th>Severity</th><th>User</th><th>Lat</th><th>Lng</th><th>Time</th><th>Actions</th></tr>
+        </thead>
+        <tbody id="reports-body"></tbody>
+      </table>
+
+      <h3 style="margin-top:16px;">Save route for alerts</h3>
+      <div class="route-form">
+        <input type="text" id="route-name" placeholder="Route name (e.g., Home → Office)"/>
+        <input type="text" id="route-latlng" placeholder="Lat,Lng (e.g., 19.281,73.048)"/>
+        <small class="muted">We’ll notify you if a severe pothole is detected within 300m of your saved route point.</small>
+        <button class="btn" id="btn-save-route">Save route</button>
+      </div>
+
+      <table id="routes-table" style="margin-top:10px;">
+        <thead>
+          <tr><th>Name</th><th>Lat</th><th>Lng</th><th>Actions</th></tr>
+        </thead>
+        <tbody id="routes-body"></tbody>
+      </table>
+    </section>
+  </main>
+
+  <!-- Leaflet JS + Heatmap plugin -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script src="https://unpkg.com/leaflet.heat/dist/leaflet-heat.js"></script>
+  <script>
+    
+    
+    function login() {
+  const u = document.getElementById("login-username").value.trim();
+  const p = document.getElementById("login-password").value.trim();
+
+  if (!u || !p) {
+    alert("Enter username and password");
+    return;
+  }
+
+  localStorage.setItem("username", u);
+  document.getElementById("login-screen").style.display = "none";
+  document.getElementById("app").style.display = "block";
+
+  setTimeout(() => {
+
+    // ⭐ CREATE MAP ONLY AFTER LOGIN
+    if (!map) {
+      map = L.map('map').setView([19.281, 73.048], 12);
+
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png')
+        .addTo(map);
+
+      heatLayer = L.heatLayer(heatPoints, { radius: 25 }).addTo(map);
+    }
+
+    map.invalidateSize();
+    loadReports();
+
+  }, 300);
+}
+
+    
+    function notify(message) {
+  const ul = document.getElementById("alerts");
+  if (!ul) return;
+  const li = document.createElement("li");
+  li.textContent = new Date().toLocaleTimeString() + " — " + message;
+  ul.prepend(li);
+}
+
+const alertSound = new Audio("https://actions.google.com/sounds/v1/alarms/alarm_clock.ogg");
+alertSound.preload = "auto";
+alertSound.loop = false;
+
+
+  
+
+
+    // Elements
+    const uploadEl = document.getElementById('upload');
+    const btnLoad = document.getElementById('btn-load');
+    const btnDetect = document.getElementById('btn-detect');
+    const btnStartCamera = document.getElementById('btn-start-camera');
+    const btnStopCamera = document.getElementById('btn-stop-camera');
+    const btnDownloadReport = document.getElementById('btn-download-report');
+    const btnSendGov = document.getElementById('btn-send-gov');
+    const btnExportCSV = document.getElementById('btn-export-csv');
+    const btnSaveRoute = document.getElementById('btn-save-route');
+
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    const video = document.getElementById('video');
+    const statusEl = document.getElementById('status');
+    const severityPill = document.getElementById('severity-pill');
+    const addressEl = document.getElementById('address');
+    let currentImage = null;
+
+    const statTotal = document.getElementById('stat-total');
+    const statSevere = document.getElementById('stat-severe');
+    const statPoints = document.getElementById('stat-points');
+    const badgeLevel = document.getElementById('badge-level');
+
+    const leaderboardBody = document.getElementById('leaderboard-body');
+    const reportsBody = document.getElementById('reports-body');
+    const routesBody = document.getElementById('routes-body');
+
+    // State
+    const state = {
+      detections: [],
+      points: 0,
+      severeCount: 0,
+      totalCount: 0,
+      routes: [],
+      leaderboard: [
+        { name: "A. Sharma", points: 120 },
+        { name: "R. Patel", points: 95 },
+        { name: "K. Singh", points: 80 },
+      ],
+      user: { name: "You", points: 0 },
+    };
+    
+
+    // Map + heatmap
+    let map;
+const heatPoints = [];
+let heatLayer = null;
+
+    // Helpers
+    function randomSeverity() {
+      const arr = ['Minor', 'Moderate', 'Severe'];
+      return arr[Math.floor(Math.random() * arr.length)];
+    }
+    function severityColor(sev) {
+      if (sev === 'Severe') return '#e74c3c';
+      if (sev === 'Moderate') return '#f1c40f';
+      return '#2ecc71';
+    }
+    function updateStats() {
+      statTotal.textContent = state.totalCount;
+      statSevere.textContent = state.severeCount;
+      statPoints.textContent = state.points;
+      if (state.points >= 150) badgeLevel.textContent = '🏆 Safety Hero';
+      else if (state.points >= 80) badgeLevel.textContent = '🥇 Road Guardian';
+      else if (state.points >= 40) badgeLevel.textContent = '🥈 Active Reporter';
+      else badgeLevel.textContent = '🏅 Rookie Reporter';
+    }
+    function renderLeaderboard() {
+      const all = [...state.leaderboard, state.user].sort((a,b) => b.points - a.points);
+      leaderboardBody.innerHTML = all.map(u => `
+        <tr><td>${u.name}</td><td>${u.points}</td></tr>
+      `).join('');
+    }
+    function renderReports() {
+  reportsBody.innerHTML = state.detections.slice().reverse().map((d, idx) => {
+    const index = state.detections.length - 1 - idx;
+    return `
+      <tr>
+        <td style="color:${severityColor(d.severity)}">${d.severity}</td>
+        <td>${d.user || "Anonymous"}</td>
+        <td>${d.lat.toFixed(5)}</td>
+        <td>${d.lng.toFixed(5)}</td>
+        <td>${new Date(d.time).toLocaleString()}</td>
+        <td>
+          ${d.rating ? "⭐".repeat(d.rating) : "Not rated"}
+          </td>
+          <td>
+            <button onclick="rateReport(${index},1)">⭐</button>
+            <button onclick="rateReport(${index},2)">⭐⭐</button>
+            <button onclick="rateReport(${index},3)">⭐⭐⭐</button>
+          </td>
+          <td>
+            <button class="btn success" onclick="adminFix(${d.id})">Admin Fix</button>
+          <button class="btn" onclick="addComment(${index})">Comment</button>
+          <button class="btn danger" onclick="deleteReport(${index})">Delete</button>
+        </td>
+      </tr>
+    `;
+  }).join('');
+}
+
+    function renderRoutes() {
+      routesBody.innerHTML = state.routes.map((r, i) => `
+        <tr>
+          <td>${r.name}</td>
+          <td>${r.lat.toFixed(5)}</td>
+          <td>${r.lng.toFixed(5)}</td>
+          <td>
+            <button class="btn" onclick="centerRoute(${i})">Center</button>
+            <button class="btn danger" onclick="deleteRoute(${i})">Delete</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+    function saveLocal() {
+      localStorage.setItem('pothole_app_state', JSON.stringify(state));
+    }
+    function loadLocal() {
+      const s = localStorage.getItem('pothole_app_state');
+      if (s) {
+        Object.assign(state, JSON.parse(s));
+      }
+      updateStats(); renderLeaderboard(); renderReports(); renderRoutes();
+    }
+
+    // Expose actions
+    window.markFixed = function(index) {
+      const d = state.detections[index]; if (!d) return;
+      d.fixed = true;
+      state.points += 5; state.user.points = state.points;
+      updateStats(); renderReports(); renderLeaderboard(); saveLocal();
+      alert('Marked as fixed. Thank you!');
+    };
+    window.rateReport = function(index, stars) {
+  state.detections[index].rating = stars;
+  alert("Rated " + stars + " stars ⭐");
+  saveLocal();
+  renderReports(); // refresh table
+};
+    window.addComment = function(index) {
+      const c = prompt('Add a comment (size, landmark, etc.):'); if (!c) return;
+      const d = state.detections[index]; if (!d.comments) d.comments = [];
+      d.comments.push(c);
+      state.points += 2; state.user.points = state.points;
+      updateStats(); renderReports(); renderLeaderboard(); saveLocal();
+    };
+    window.deleteReport = function(index) {
+      state.detections.splice(index, 1);
+      state.totalCount = state.detections.length;
+      state.severeCount = state.detections.filter(d => d.severity === 'Severe').length;
+      updateStats(); renderReports(); saveLocal();
+    };
+    window.centerRoute = function(i) {
+      const r = state.routes[i]; if (!r) return;
+      map.setView([r.lat, r.lng], 15);
+    };
+    window.deleteRoute = function(i) {
+      state.routes.splice(i, 1);
+      renderRoutes(); saveLocal();
+    };
+    function adminFix(id) {
+  fetch(`http://localhost:5000/api/admin/fix/${id}`, {
+    method: "POST"
+  }).then(res => res.json())
+    .then(() => {
+      alert("Marked fixed by admin ✅");
+      location.reload(); // reload page to see change
+    })
+    .catch(() => alert("Admin fix failed ❌"));
+}
+
+
+    // Image load
+   btnLoad.addEventListener('click', () => {
+
+  const file = uploadEl.files?.[0];
+  if (!file) {
+    alert('Select an image first.');
+    return;
+  }
+
+  const reader = new FileReader();
+
+  reader.onload = function(e) {
+
+    const img = new Image();
+
+    img.onload = function() {
+
+      resizeCanvasToElement();
+
+      currentImage = img;   // ⭐ SAVE IMAGE
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+      statusEl.textContent = "Image loaded successfully";
+    };
+
+    img.src = e.target.result;
+  };
+
+  reader.readAsDataURL(file);
+});
+    async function loadReports() {
+  try {
+    const res = await fetch("http://localhost:5000/api/reports");
+    if (!res.ok) throw new Error("Server not responding");
+
+    const data = await res.json();
+    state.detections = data;
+    state.totalCount = data.length;
+    state.severeCount = data.filter(d => d.severity === "Severe").length;
+
+    updateStats();
+    renderReports();
+    renderLeaderboard();
+  } catch (err) {
+    console.log("Backend not available. Running offline mode.");
+  }
+}
+
+
+
+    // Detection (simulated)
+    function simulateDetection() {
+
+  resizeCanvasToElement();
+
+  statusEl.textContent = 'Detecting…';
+  severityPill.style.display = 'none';
+
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  if (currentImage) {
+    ctx.drawImage(currentImage, 0, 0, canvas.width, canvas.height);
+  }
+
+  if (video.srcObject) {
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+  }
+
+  setTimeout(() => {
+
+    const sev = randomSeverity();
+    const color = severityColor(sev);
+
+    const boxWidth = 300;
+    const boxHeight = 200;
+    const x = (canvas.width - boxWidth) / 2;
+    const y = (canvas.height - boxHeight) / 2;
+
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 5;
+    ctx.strokeRect(x, y, boxWidth, boxHeight);
+
+    ctx.font = "20px Arial";
+    ctx.fillStyle = color;
+    ctx.fillText(`Pothole (${sev})`, x, y - 10);
+
+    severityPill.textContent = sev;
+    severityPill.className = 'sev ' + sev.toLowerCase();
+    severityPill.style.display = 'inline-block';
+
+    statusEl.textContent = 'Pothole detected';
+
+    // 🔥 GET LIVE LOCATION
+    if (navigator.geolocation) {
+
+      navigator.geolocation.getCurrentPosition(position => {
+
+        const lat = position.coords.latitude;
+        const lng = position.coords.longitude;
+
+        map.setView([lat, lng], 15);
+
+        addDetection(lat, lng, sev, color);
+
+      }, () => {
+
+        const c = map.getCenter();
+        addDetection(c.lat, c.lng, sev, color);
+
+      });
+
+    } else {
+      const c = map.getCenter();
+      addDetection(c.lat, c.lng, sev, color);
+    }
+
+  }, 1200);
+}
+function addDetection(lat, lng, sev, color) {
+  async function getAddressFromCoords(lat, lng) {
+  try {
+    const response = await fetch(
+      `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}`
+    );
+    const data = await response.json();
+    return data.display_name || "Address not found";
+  } catch (err) {
+    return "Address not available";
+  }
+}
+
+  const detection = {
+    id: Date.now(),
+    severity: sev,
+    lat: lat,
+    lng: lng,
+    user: localStorage.getItem("username") || "Anonymous",
+    time: Date.now()
+  };
+
+  state.detections.push(detection);
+  state.totalCount++;
+
+  if (sev === "Severe") {
+    state.severeCount++;
+    alertSound.play().catch(() => {});
+  }
+
+  state.points += (sev === "Severe" ? 12 : sev === "Moderate" ? 8 : 5);
+  state.user.points = state.points;
+
+  L.circleMarker([lat, lng], {
+    radius: 8,
+    color: color,
+    fillColor: color,
+    fillOpacity: 0.7
+  }).addTo(map);
+
+  heatPoints.push([lat, lng, sev === "Severe" ? 1 : 0.5]);
+  if (heatLayer) heatLayer.setLatLngs(heatPoints);
+
+  checkRouteAlerts(lat, lng, sev);
+  // ✅ Update Last Detection Time
+const lastDetectionDiv = document.getElementById("last-detection");
+lastDetectionDiv.textContent = "Last detection: " + new Date().toLocaleString();
+
+// ✅ Get Address & Update
+getAddressFromCoords(lat, lng).then(address => {
+  addressEl.textContent = "Address: " + address;
+});
+
+  updateStats();
+  renderReports();
+  renderLeaderboard();
+  updateChart();
+  saveLocal();
+}
+     
+btnDetect.addEventListener('click', simulateDetection);
+    
+
+    // Camera
+    let liveInterval = null;
+    async function startCamera() {
+  try {
+    const constraints = {
+      video: { facingMode: "environment" },
+      audio: false
+    };
+    const stream = await navigator.mediaDevices.getUserMedia(constraints);
+    video.srcObject = stream;
+    
+    // Explicitly wait for metadata to load so we know the video size
+    video.onloadedmetadata = () => {
+      video.play();
+      canvas.style.display = "block";
+video.style.display = "none";
+      statusEl.textContent = 'Camera active';
+    };
+
+   if (liveInterval) {
+  clearInterval(liveInterval);
+  liveInterval = null;
+}
+  } catch (e) {
+    alert('Camera Error: Ensure you are using HTTPS and have granted permissions.');
+  }
+}
+    function stopCamera() {
+      const stream = video.srcObject;
+      if (stream) { stream.getTracks().forEach(t => t.stop()); video.srcObject = null; }
+      if (liveInterval) { clearInterval(liveInterval); liveInterval = null; }
+      statusEl.textContent = 'Camera stopped';
+    }
+    btnStartCamera.addEventListener('click', startCamera);
+    btnStopCamera.addEventListener('click', stopCamera);
+
+    // Report download
+    btnDownloadReport.addEventListener('click', () => {
+      const last = state.detections[state.detections.length - 1];
+      const severity = last?.severity || 'Unknown';
+      const time = new Date(last?.time || Date.now()).toLocaleString();
+      const loc = last ? `${last.lat.toFixed(5)}, ${last.lng.toFixed(5)}` : '(lat,lng)';
+      const report = `Pothole Report\nSeverity: ${severity}\nTime: ${time}\nLocation: ${loc}\n`;
+      const blob = new Blob([report], { type: 'text/plain' });
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = 'pothole_report.txt';
+      link.click();
+      alert('📄 Report generated and downloaded!');
+    });
+
+    // Send to government (simulated POST)
+    btnSendGov.addEventListener('click', async () => {
+      const last = state.detections[state.detections.length - 1];
+      if (!last) { alert('No detection to send. Run Detect first.'); return; }
+      try {
+        fetch('http://localhost:5000/api/report', {
+
+
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ report: last })
+        });
+        alert('✅ Report submitted to government ');
+        state.points += 3; state.user.points = state.points;
+        updateStats(); renderLeaderboard(); saveLocal();
+      } catch {
+        alert('Submission failed ');
+      }
+    });
+
+    // Export CSV
+    btnExportCSV.addEventListener('click', downloadCSV);
+  
+
+    // Routes
+    btnSaveRoute.addEventListener('click', () => {
+      const name = document.getElementById('route-name').value.trim();
+      const latlng = document.getElementById('route-latlng').value.trim();
+      if (!name || !latlng || !latlng.includes(',')) { alert('Enter route name and "lat,lng".'); return; }
+      const [latStr, lngStr] = latlng.split(',');
+      const lat = parseFloat(latStr), lng = parseFloat(lngStr);
+      if (Number.isNaN(lat) || Number.isNaN(lng)) { alert('Invalid coordinates.'); return; }
+      state.routes.push({ name, lat, lng });
+      renderRoutes(); saveLocal();
+      L.marker([lat, lng]).addTo(map).bindPopup(`Route: ${name}`);
+      document.getElementById('route-name').value = '';
+      document.getElementById('route-latlng').value = '';
+    });
+    document.getElementById("btn-share").addEventListener("click", () => {
+  const last = state.detections[state.detections.length - 1];
+  if (!last) return alert("No report to share");
+
+  const text = `Pothole detected at ${last.lat}, ${last.lng} Severity: ${last.severity}`;
+  navigator.clipboard.writeText(text);
+  alert("Report copied to clipboard 📋");
+});
+
+    function checkRouteAlerts(lat, lng, sev) {
+      if (sev !== 'Severe') return;
+      const R = 6371000; // meters
+      const toRad = d => d * Math.PI / 180;
+      function haversine(lat1, lon1, lat2, lon2) {
+        const dLat = toRad(lat2 - lat1);
+        const dLon = toRad(lon2 - lon1);
+        const a = Math.sin(dLat/2)**2 + Math.cos(toRad(lat1))*Math.cos(toRad(lat2))*Math.sin(dLon/2)**2;
+        const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+        return R * c;
+      }
+      for (const r of state.routes) {
+        const dist = haversine(lat, lng, r.lat, r.lng);
+        if (dist <= 300) {
+          alert(`⚠️ Severe pothole near your route "${r.name}" (${Math.round(dist)}m).`);
+          break;
+        }
+      }
+    }
+
+    // Init
+    
+
+    // Resize canvas to element size (ensures proper drawing)
+    function resizeCanvasToElement() {
+      const rect = canvas.getBoundingClientRect();
+      canvas.width = Math.floor(rect.width);
+      canvas.height = Math.floor(rect.height);
+    }
+    window.addEventListener('resize', resizeCanvasToElement);
+    resizeCanvasToElement();
+updateChart();
+  if (localStorage.getItem("username")) {
+  document.getElementById("login-screen").style.display = "none";
+  document.getElementById("app").style.display = "block";
+
+  setTimeout(() => {
+
+    if (!map) {
+      map = L.map('map').setView([19.281, 73.048], 12);
+
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png')
+        .addTo(map);
+
+      heatLayer = L.heatLayer(heatPoints, { radius: 25 }).addTo(map);
+    }
+
+    map.invalidateSize();
+    loadReports();
+
+  }, 300);
+}
+
+window.addEventListener("load", () => {
+  setTimeout(() => {
+    map.invalidateSize();
+  }, 500);
+});
+function downloadCSV() {
+
+  if (!state.detections || state.detections.length === 0) {
+    alert("No data available to export!");
+    return;
+  }
+
+  let csv = "ID,User,Severity,Latitude,Longitude,Time\r\n";
+
+  state.detections.forEach((d, index) => {
+    csv += `${index + 1},"${d.user}","${d.severity}",${d.lat},${d.lng},"${new Date(d.time).toLocaleString()}"\r\n`;
+  });
+
+  // Add UTF-8 BOM for Excel compatibility
+  const BOM = "\uFEFF";
+  const blob = new Blob([BOM + csv], { type: "text/csv;charset=utf-8;" });
+
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "pothole_reports.csv";
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+
+  URL.revokeObjectURL(url);
+}
+
+</script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+let chart;
+
+function updateChart() {
+
+  let minor = 0;
+  let moderate = 0;
+  let severe = 0;
+
+  state.detections.forEach(d => {
+    if (d.severity === "Minor") minor++;
+    if (d.severity === "Moderate") moderate++;
+    if (d.severity === "Severe") severe++;
+  });
+
+  const ctx = document.getElementById("statsChart").getContext("2d");
+
+  if (!ctx) return;
+
+  if (chart) chart.destroy();
+
+  chart = new Chart(ctx, {
+    type: "pie",
+    data: {
+      labels: ["Minor", "Moderate", "Severe"],
+      datasets: [{
+        data: [minor, moderate, severe],
+        backgroundColor: ["#2ecc71", "#f1c40f", "#e74c3c"]
+      }]
+    }
+  });
+}
+</script>
+</body>
+</html>
